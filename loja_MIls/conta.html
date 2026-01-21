@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Loja de Roupas</title>
+    <link rel="stylesheet" href="css/style.css">
+    <script src="https://apis.google.com/js/platform.js" async defer></script>
+</head>
+<body>
+    <header>
+        <h1>Mils Moda e acessorio</h1>
+        <nav>
+            <a href="index.html">Home</a>
+            
+        </nav>
+    </header>
+
+    <main>
+        <h2>Informações do Cliente</h2>
+        <div style="display: flex; align-items: center; margin-bottom: 20px;">
+            <img id="imagem-cliente" src="img/default-avatar.png" alt="Avatar do Cliente" style="border-radius: 50%; width: 100px; height: 100px; margin-right: 20px; cursor: pointer;" onclick="mostrarOpcoes()">
+            <div>
+                <p><strong>Email:</strong> <span id="email-cliente"></span></p>
+                <p><strong>Nome:</strong> <span id="nome-cliente"></span></p>
+            </div>
+        </div>
+        <form id="form-cadastro" style="background-color: #f9f9f9; padding: 20px; border-radius: 5px; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1); display: flex; flex-direction: column;">
+            <div style="display: flex; align-items: center; margin-bottom: 15px;">
+                <label for="nome" style="width: 100px;">Nome:</label>
+                <input type="text" id="nome" name="nome" required style="flex: 1; padding: 10px; margin-left: 10px; border: 1px solid #ccc; border-radius: 4px;">
+            </div>
+            <div style="display: flex; align-items: center; margin-bottom: 15px;">
+                <label for="email" style="width: 100px;">Email:</label>
+                <input type="email" id="email" name="email" required style="flex: 1; padding: 10px; margin-left: 10px; border: 1px solid #ccc; border-radius: 4px;">
+            </div>
+            <div style="display: flex; align-items: center; margin-bottom: 15px;">
+                <label for="endereco" style="width: 100px;">Endereço:</label>
+                <input type="text" id="endereco" name="endereco" required style="flex: 1; padding: 10px; margin-left: 10px; border: 1px solid #ccc; border-radius: 4px;">
+            </div>
+            <div style="display: flex; align-items: center; margin-bottom: 15px;">
+                <label for="cidade" style="width: 100px;">Cidade:</label>
+                <input type="text" id="cidade" name="cidade" required style="flex: 1; padding: 10px; margin-left: 10px; border: 1px solid #ccc; border-radius: 4px;">
+            </div>
+            <div style="display: flex; align-items: center; margin-bottom: 15px;">
+                <label for="estado" style="width: 100px;">Estado:</label>
+                <input type="text" id="estado" name="estado" required style="flex: 1; padding: 10px; margin-left: 10px; border: 1px solid #ccc; border-radius: 4px;">
+            </div>
+            <button type="submit" style="background-color: #4CAF50; color: white; padding: 10px 15px; border: none; border-radius: 4px; cursor: pointer;">Salvar</button>
+        </form>
+        <div class="g-signin2" data-onsuccess="onSignIn"></div>
+    </main>
+    <script>
+        // Carregar informações do cliente do localStorage
+        document.addEventListener('DOMContentLoaded', () => {
+            const emailCliente = localStorage.getItem('email');
+            const nomeCliente = localStorage.getItem('nome');
+            const imagemCliente = localStorage.getItem('imagem') || 'img/default-avatar.png'; // Imagem padrão se não houver
+
+            document.getElementById('email-cliente').textContent = emailCliente;
+            document.getElementById('nome-cliente').textContent = nomeCliente;
+            document.getElementById('imagem-cliente').src = imagemCliente;
+        });
+
+        document.getElementById('form-cadastro').addEventListener('submit', function(event) {
+            event.preventDefault(); // Impede o envio padrão do formulário
+
+            const nome = document.getElementById('nome').value;
+            const email = document.getElementById('email').value;
+            const endereco = document.getElementById('endereco').value;
+            const cidade = document.getElementById('cidade').value;
+            const estado = document.getElementById('estado').value;
+
+            // Enviar dados para o backend
+            fetch('http://localhost:3000/cadastro', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({ nome, email, endereco, cidade, estado })
+            })
+            .then(response => response.json())
+            .then(data => {
+                console.log('Cadastro realizado com sucesso:', data);
+                // Atualizar a interface com os dados do localStorage
+                const nomeCliente = localStorage.getItem('nome');
+                const emailCliente = localStorage.getItem('email');
+                
+                document.getElementById('nome-cliente').textContent = nomeCliente;
+                document.getElementById('email-cliente').textContent = emailCliente;
+                // Redirecionar ou mostrar mensagem de sucesso
+            })
+            .catch(error => {
+                console.error('Erro ao cadastrar:', error);
+            });
+        });
+
+        // Função para capturar imagem da câmera
+        function capturarImagem() {
+            if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+                navigator.mediaDevices.getUserMedia({ video: true })
+                    .then(function(stream) {
+                        const video = document.createElement('video');
+                        video.srcObject = stream;
+                        video.play();
+
+                        // Captura a imagem após 3 segundos
+                        setTimeout(() => {
+                            const canvas = document.createElement('canvas');
+                            canvas.width = 100; // Defina a largura desejada
+                            canvas.height = 100; // Defina a altura desejada
+                            const context = canvas.getContext('2d');
+                            context.drawImage(video, 0, 0, canvas.width, canvas.height);
+                            const imagemCapturada = canvas.toDataURL('image/png');
+
+                            // Armazena a imagem no localStorage
+                            localStorage.setItem('imagem', imagemCapturada);
+                            document.getElementById('imagem-cliente').src = imagemCapturada;
+
+                            // Para o stream da câmera
+                            stream.getTracks().forEach(track => track.stop());
+                        }, 3000);
+                    })
+                    .catch(function(error) {
+                        console.error('Erro ao acessar a câmera:', error);
+                        alert('Não foi possível acessar a câmera. Verifique as permissões do navegador.');
+                        // Se a câmera não estiver disponível, use a imagem padrão
+                        const imagemPadrao = 'img/default-avatar.png';
+                        localStorage.setItem('imagem', imagemPadrao);
+                        document.getElementById('imagem-cliente').src = imagemPadrao;
+                    });
+            } else {
+                // Se o navegador não suportar getUserMedia, use a imagem padrão
+                const imagemPadrao = 'img/default-avatar.png';
+                localStorage.setItem('imagem', imagemPadrao);
+                document.getElementById('imagem-cliente').src = imagemPadrao;
+            }
+        }
+
+        // Função para mostrar opções ao clicar na imagem
+        function mostrarOpcoes() {
+            const opcoes = confirm('Deseja usar a câmera? Pressione OK para usar a câmera ou Cancelar para escolher uma imagem do repositório.');
+            if (opcoes) {
+                capturarImagem();
+            } else {
+                // Aqui você pode adicionar a lógica para abrir um seletor de arquivos ou outra funcionalidade para escolher uma imagem do repositório
+                alert('Selecione uma imagem do repositório.');
+            }
+        }
+
+        function onLoad() {
+            gapi.load('auth2', function() {
+                gapi.auth2.init({
+                    client_id: 'YOUR_CLIENT_ID.apps.googleusercontent.com'
+                });
+            });
+        }
+
+        function onSignIn(googleUser) {
+            var profile = googleUser.getBasicProfile();
+            const nome = profile.getName();
+            const email = profile.getEmail();
+
+            // Armazenar os dados no localStorage
+            localStorage.setItem('nome', nome);
+            localStorage.setItem('email', email);
+
+            // Atualizar a interface do usuário
+            document.getElementById('nome-cliente').textContent = nome;
+            document.getElementById('email-cliente').textContent = email;
+        }
+    </script>
+</body>
+</html>
